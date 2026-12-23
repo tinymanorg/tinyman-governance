@@ -45,6 +45,8 @@ const int REWARD_HISTORY_SIZE = 16
 const int REWARD_HISTORY_BOX_SIZE = 256
 const int REWARD_HISTORY_BOX_ARRAY_LEN = 16
 
+const int MAX_REWARD_PER_ACCOUNT = 200000000000
+
 
 router:
     create_application
@@ -139,6 +141,9 @@ func claim_rewards(period_index_start: int, period_count: int, account_power_ind
 
         RewardPeriod reward_period = get_reward_period(period_index)
         reward_amount = btoi((itob(reward_period.total_reward_amount) b* account_cumulative_power_delta) b/ reward_period.total_cumulative_power_delta)
+        if reward_amount > MAX_REWARD_PER_ACCOUNT:
+            reward_amount = MAX_REWARD_PER_ACCOUNT
+        end
 
         reward_amounts = Concat(reward_amounts, itob(reward_amount))
         total_reward_amount = total_reward_amount + reward_amount
