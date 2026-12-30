@@ -101,6 +101,11 @@ func create_reward_period(total_power_index_1: bytes, total_power_index_2: bytes
     int period_end_timestamp = period_start_timestamp + WEEK
     assert(period_end_timestamp <= Global.LatestTimestamp)
 
+    bytes[32] user_address = Txn.Sender
+    if Global.LatestTimestamp < (period_end_timestamp + WEEK):
+        assert(user_address == app_global_get(REWARDS_MANAGER_KEY))
+    end
+
     bytes cumulative_power_delta = get_total_cumulative_power_delta(period_start_timestamp, period_end_timestamp, total_power_index_1, total_power_index_2)
     int total_reward_amount = get_reward_amount(period_start_timestamp, reward_amount_index)
 

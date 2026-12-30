@@ -224,193 +224,212 @@ __func__create_reward_period:
     <=
     assert
     
-    // tl:104: bytes cumulative_power_delta = get_total_cumulative_power_delta(period_start_timestamp, period_end_timestamp, total_power_index_1, total_power_index_2) [slot 11]
+    // tl:104: bytes[32] user_address = Txn.Sender [slot 11]
+    txn Sender
+    store 11                                                // user_address
+    // tl:105: if Global.LatestTimestamp < (period_end_timestamp + WEEK):
+    global LatestTimestamp
+    load 10                                                 // period_end_timestamp
+    pushint WEEK                                            // 604800
+    +
+    <
+    bz l1_end
+    // then:
+        // tl:106: assert(user_address == app_global_get(REWARDS_MANAGER_KEY))
+        load 11                                             // user_address
+        pushbytes REWARDS_MANAGER_KEY                       // "rewards_manager"
+        app_global_get
+        ==
+        assert
+    l1_end:
+    
+    // tl:109: bytes cumulative_power_delta = get_total_cumulative_power_delta(period_start_timestamp, period_end_timestamp, total_power_index_1, total_power_index_2) [slot 12]
     load 9                                                  // period_start_timestamp
     load 10                                                 // period_end_timestamp
     load 7                                                  // total_power_index_1
     load 6                                                  // total_power_index_2
     callsub __func__get_total_cumulative_power_delta
-    store 11                                                // cumulative_power_delta
-    // tl:105: int total_reward_amount = get_reward_amount(period_start_timestamp, reward_amount_index) [slot 12]
+    store 12                                                // cumulative_power_delta
+    // tl:110: int total_reward_amount = get_reward_amount(period_start_timestamp, reward_amount_index) [slot 13]
     load 9                                                  // period_start_timestamp
     load 5                                                  // reward_amount_index
     callsub __func__get_reward_amount
-    store 12                                                // total_reward_amount
+    store 13                                                // total_reward_amount
     
-    // tl:107: RewardPeriod reward_period = construct_reward_period(total_reward_amount, cumulative_power_delta) [slot 13]
-    load 12                                                 // total_reward_amount
-    load 11                                                 // cumulative_power_delta
+    // tl:112: RewardPeriod reward_period = construct_reward_period(total_reward_amount, cumulative_power_delta) [slot 14]
+    load 13                                                 // total_reward_amount
+    load 12                                                 // cumulative_power_delta
     callsub __func__construct_reward_period
-    store 13                                                // reward_period
-    // tl:108: save_reward_period(reward_period)
-    load 13                                                 // reward_period
+    store 14                                                // reward_period
+    // tl:113: save_reward_period(reward_period)
+    load 14                                                 // reward_period
     callsub __func__save_reward_period
-    // tl:109: log(ARC28Event("create_reward_period(uint64,uint64,uint128)", itob(period_index), itob(total_reward_amount), cumulative_power_delta))
+    // tl:114: log(ARC28Event("create_reward_period(uint64,uint64,uint128)", itob(period_index), itob(total_reward_amount), cumulative_power_delta))
     pushbytes 0x81a7c323                                    // SHA512_256("create_reward_period(uint64,uint64,uint128)")[:4]
     load 8                                                  // period_index
     itob
-    load 12                                                 // total_reward_amount
+    load 13                                                 // total_reward_amount
     itob
-    load 11                                                 // cumulative_power_delta
+    load 12                                                 // cumulative_power_delta
     concat
     concat
     concat
     log
-    // tl:110: return
+    // tl:115: return
     retsub
 
-// tl:114: func claim_rewards(period_index_start: int, period_count: int, account_power_indexes: bytes):
+// tl:119: func claim_rewards(period_index_start: int, period_count: int, account_power_indexes: bytes):
 __func__claim_rewards:
-    store 14                                                // account_power_indexes [bytes]
-    store 15                                                // period_count [int]
-    store 16                                                // period_index_start [int]
-    // tl:115: bytes[32] user_address = Txn.Sender [slot 17]
+    store 15                                                // account_power_indexes [bytes]
+    store 16                                                // period_count [int]
+    store 17                                                // period_index_start [int]
+    // tl:120: bytes[32] user_address = Txn.Sender [slot 18]
     txn Sender
-    store 17                                                // user_address
-    // tl:116: assert(period_count)
-    load 15                                                 // period_count
+    store 18                                                // user_address
+    // tl:121: assert(period_count)
+    load 16                                                 // period_count
     assert
     
-    // tl:118: int timestamp = get_period_start_timestamp(period_index_start) [slot 18]
-    load 16                                                 // period_index_start
+    // tl:123: int timestamp = get_period_start_timestamp(period_index_start) [slot 19]
+    load 17                                                 // period_index_start
     callsub __func__get_period_start_timestamp
-    store 18                                                // timestamp
-    // tl:119: int total_reward_amount = 0 [slot 19]
+    store 19                                                // timestamp
+    // tl:124: int total_reward_amount = 0 [slot 20]
     pushint 0
-    store 19                                                // total_reward_amount
-    // tl:120: bytes reward_amounts = "" [slot 20]
+    store 20                                                // total_reward_amount
+    // tl:125: bytes reward_amounts = "" [slot 21]
     pushbytes ""
-    store 20                                                // reward_amounts
+    store 21                                                // reward_amounts
     
-    // tl:122: int period_index [slot 21]
-    // tl:123: int period_start_timestamp [slot 22]
-    // tl:124: int period_end_timestamp [slot 23]
-    // tl:125: bytes account_power_index_1 [slot 24]
-    // tl:126: bytes account_power_index_2 [slot 25]
-    // tl:127: int reward_amount [slot 26]
-    // tl:128: bytes account_cumulative_power_delta [slot 27]
+    // tl:127: int period_index [slot 22]
+    // tl:128: int period_start_timestamp [slot 23]
+    // tl:129: int period_end_timestamp [slot 24]
+    // tl:130: bytes account_power_index_1 [slot 25]
+    // tl:131: bytes account_power_index_2 [slot 26]
+    // tl:132: int reward_amount [slot 27]
+    // tl:133: bytes account_cumulative_power_delta [slot 28]
     
-    // tl:130: for i in 0:period_count:
+    // tl:135: for i in 0:period_count:
         pushint 0
-        store 28                                            // i
-        l1_for:
-        load 28                                             // i
-        load 15                                             // period_count
+        store 29                                            // i
+        l2_for:
+        load 29                                             // i
+        load 16                                             // period_count
         ==
-        bnz l1_end
-        // tl:131: period_index = period_index_start + i
-        load 16                                             // period_index_start
-        load 28                                             // i
+        bnz l2_end
+        // tl:136: period_index = period_index_start + i
+        load 17                                             // period_index_start
+        load 29                                             // i
         +
-        store 21                                            // period_index
-        // tl:132: check_and_save_claimed_reward(user_address, period_index)
-        load 17                                             // user_address
-        load 21                                             // period_index
+        store 22                                            // period_index
+        // tl:137: check_and_save_claimed_reward(user_address, period_index)
+        load 18                                             // user_address
+        load 22                                             // period_index
         callsub __func__check_and_save_claimed_reward
         
-        // tl:134: period_start_timestamp = timestamp + (i * WEEK)
-        load 18                                             // timestamp
-        load 28                                             // i
+        // tl:139: period_start_timestamp = timestamp + (i * WEEK)
+        load 19                                             // timestamp
+        load 29                                             // i
         pushint WEEK                                        // 604800
         *
         +
-        store 22                                            // period_start_timestamp
-        // tl:135: period_end_timestamp = period_start_timestamp + WEEK
-        load 22                                             // period_start_timestamp
+        store 23                                            // period_start_timestamp
+        // tl:140: period_end_timestamp = period_start_timestamp + WEEK
+        load 23                                             // period_start_timestamp
         pushint WEEK                                        // 604800
         +
-        store 23                                            // period_end_timestamp
+        store 24                                            // period_end_timestamp
         
-        // tl:137: account_power_index_1 = extract3(account_power_indexes, (i * 8), 8)
-        load 14                                             // account_power_indexes
-        load 28                                             // i
+        // tl:142: account_power_index_1 = extract3(account_power_indexes, (i * 8), 8)
+        load 15                                             // account_power_indexes
+        load 29                                             // i
         pushint 8
         *
         pushint 8
         extract3
-        store 24                                            // account_power_index_1
-        // tl:138: account_power_index_2 = extract3(account_power_indexes, ((i + 1) * 8), 8)
-        load 14                                             // account_power_indexes
-        load 28                                             // i
+        store 25                                            // account_power_index_1
+        // tl:143: account_power_index_2 = extract3(account_power_indexes, ((i + 1) * 8), 8)
+        load 15                                             // account_power_indexes
+        load 29                                             // i
         pushint 1
         +
         pushint 8
         *
         pushint 8
         extract3
-        store 25                                            // account_power_index_2
+        store 26                                            // account_power_index_2
         
-        // tl:140: account_cumulative_power_delta = get_account_cumulative_power_delta(user_address, period_start_timestamp, period_end_timestamp, account_power_index_1, account_power_index_2)
-        load 17                                             // user_address
-        load 22                                             // period_start_timestamp
-        load 23                                             // period_end_timestamp
-        load 24                                             // account_power_index_1
-        load 25                                             // account_power_index_2
+        // tl:145: account_cumulative_power_delta = get_account_cumulative_power_delta(user_address, period_start_timestamp, period_end_timestamp, account_power_index_1, account_power_index_2)
+        load 18                                             // user_address
+        load 23                                             // period_start_timestamp
+        load 24                                             // period_end_timestamp
+        load 25                                             // account_power_index_1
+        load 26                                             // account_power_index_2
         callsub __func__get_account_cumulative_power_delta
-        store 27                                            // account_cumulative_power_delta
+        store 28                                            // account_cumulative_power_delta
         
-        // tl:142: RewardPeriod reward_period = get_reward_period(period_index) [slot 29]
-        load 21                                             // period_index
+        // tl:147: RewardPeriod reward_period = get_reward_period(period_index) [slot 30]
+        load 22                                             // period_index
         callsub __func__get_reward_period
-        store 29                                            // reward_period
-        // tl:143: reward_amount = btoi((itob(reward_period.total_reward_amount) b* account_cumulative_power_delta) b/ reward_period.total_cumulative_power_delta)
-        load 29; pushint 0; pushint 8; extract; btoi// reward_period.total_reward_amount
+        store 30                                            // reward_period
+        // tl:148: reward_amount = btoi((itob(reward_period.total_reward_amount) b* account_cumulative_power_delta) b/ reward_period.total_cumulative_power_delta)
+        load 30; extract 0 8; btoi// reward_period.total_reward_amount
         itob
-        load 27                                             // account_cumulative_power_delta
+        load 28                                             // account_cumulative_power_delta
         b*
-        load 29; pushint 8; pushint 16; extract// reward_period.total_cumulative_power_delta
+        load 30; extract 8 16// reward_period.total_cumulative_power_delta
         b/
         btoi
-        store 26                                            // reward_amount
-        // tl:144: if reward_amount > MAX_REWARD_PER_ACCOUNT:
-        load 26                                             // reward_amount
+        store 27                                            // reward_amount
+        // tl:149: if reward_amount > MAX_REWARD_PER_ACCOUNT:
+        load 27                                             // reward_amount
         pushint MAX_REWARD_PER_ACCOUNT                      // 200000000000
         >
-        bz l2_end
+        bz l3_end
         // then:
-            // tl:145: reward_amount = MAX_REWARD_PER_ACCOUNT
+            // tl:150: reward_amount = MAX_REWARD_PER_ACCOUNT
             pushint MAX_REWARD_PER_ACCOUNT                  // 200000000000
-            store 26                                        // reward_amount
-        l2_end:
+            store 27                                        // reward_amount
+        l3_end:
         
-        // tl:148: reward_amounts = Concat(reward_amounts, itob(reward_amount))
-        load 20                                             // reward_amounts
-        load 26                                             // reward_amount
+        // tl:153: reward_amounts = Concat(reward_amounts, itob(reward_amount))
+        load 21                                             // reward_amounts
+        load 27                                             // reward_amount
         itob
         concat
-        store 20                                            // reward_amounts
-        // tl:149: total_reward_amount = total_reward_amount + reward_amount
-        load 19                                             // total_reward_amount
-        load 26                                             // reward_amount
+        store 21                                            // reward_amounts
+        // tl:154: total_reward_amount = total_reward_amount + reward_amount
+        load 20                                             // total_reward_amount
+        load 27                                             // reward_amount
         +
-        store 19                                            // total_reward_amount
-        load 28                                             // i
+        store 20                                            // total_reward_amount
+        load 29                                             // i
         pushint 1
         +
-        store 28                                            // i
-        b l1_for
-        l1_end:
+        store 29                                            // i
+        b l2_for
+        l2_end:
     
-    // tl:152: tiny_transfer(total_reward_amount, Global.CurrentApplicationAddress, user_address)
-    load 19                                                 // total_reward_amount
+    // tl:157: tiny_transfer(total_reward_amount, Global.CurrentApplicationAddress, user_address)
+    load 20                                                 // total_reward_amount
     global CurrentApplicationAddress
-    load 17                                                 // user_address
+    load 18                                                 // user_address
     callsub __func__tiny_transfer
     
     // claim_rewards(address, total_reward_amount, period_index_start, period_count, reward_amounts[])
-    // tl:155: log(ARC28Event("claim_rewards(address,uint64,uint64,uint64,uint64[])", user_address, itob(total_reward_amount), itob(period_index_start), itob(period_count), extract(6, 2, itob(period_count)), reward_amounts))
+    // tl:160: log(ARC28Event("claim_rewards(address,uint64,uint64,uint64,uint64[])", user_address, itob(total_reward_amount), itob(period_index_start), itob(period_count), extract(6, 2, itob(period_count)), reward_amounts))
     pushbytes 0x4fe91013                                    // SHA512_256("claim_rewards(address,uint64,uint64,uint64,uint64[])")[:4]
-    load 17                                                 // user_address
-    load 19                                                 // total_reward_amount
+    load 18                                                 // user_address
+    load 20                                                 // total_reward_amount
     itob
-    load 16                                                 // period_index_start
+    load 17                                                 // period_index_start
     itob
-    load 15                                                 // period_count
+    load 16                                                 // period_count
     itob
-    load 15                                                 // period_count
+    load 16                                                 // period_count
     itob
     extract 6 2
-    load 20                                                 // reward_amounts
+    load 21                                                 // reward_amounts
     concat
     concat
     concat
@@ -418,28 +437,28 @@ __func__claim_rewards:
     concat
     concat
     log
-    // tl:156: return
+    // tl:161: return
     retsub
 
-// tl:160: func init(reward_amount: int):
+// tl:165: func init(reward_amount: int):
 __func__init:
-    store 30                                                // reward_amount [int]
-    // tl:161: bytes[32] user_address = Txn.Sender [slot 31]
+    store 31                                                // reward_amount [int]
+    // tl:166: bytes[32] user_address = Txn.Sender [slot 32]
     txn Sender
-    store 31                                                // user_address
-    // tl:162: assert(user_address == app_global_get(REWARDS_MANAGER_KEY))
-    load 31                                                 // user_address
+    store 32                                                // user_address
+    // tl:167: assert(user_address == app_global_get(REWARDS_MANAGER_KEY))
+    load 32                                                 // user_address
     pushbytes REWARDS_MANAGER_KEY                           // "rewards_manager"
     app_global_get
     ==
     assert
-    // tl:163: assert(!app_global_get(REWARD_HISTORY_COUNT_KEY))
+    // tl:168: assert(!app_global_get(REWARD_HISTORY_COUNT_KEY))
     pushbytes REWARD_HISTORY_COUNT_KEY                      // "reward_history_count"
     app_global_get
     !
     assert
     
-    // tl:165: int first_period_timestamp = ((Global.LatestTimestamp / WEEK) * WEEK) + WEEK [slot 32]
+    // tl:170: int first_period_timestamp = ((Global.LatestTimestamp / WEEK) * WEEK) + WEEK [slot 33]
     global LatestTimestamp
     pushint WEEK                                            // 604800
     /
@@ -447,240 +466,240 @@ __func__init:
     *
     pushint WEEK                                            // 604800
     +
-    store 32                                                // first_period_timestamp
-    // tl:166: app_global_put(FIRST_PERIOD_TIMESTAMP, first_period_timestamp)
+    store 33                                                // first_period_timestamp
+    // tl:171: app_global_put(FIRST_PERIOD_TIMESTAMP, first_period_timestamp)
     pushbytes FIRST_PERIOD_TIMESTAMP                        // "first_period_timestamp"
-    load 32                                                 // first_period_timestamp
+    load 33                                                 // first_period_timestamp
     app_global_put
     
-    // tl:168: RewardHistory reward_history = construct_reward_history(first_period_timestamp, reward_amount) [slot 33]
-    load 32                                                 // first_period_timestamp
-    load 30                                                 // reward_amount
+    // tl:173: RewardHistory reward_history = construct_reward_history(first_period_timestamp, reward_amount) [slot 34]
+    load 33                                                 // first_period_timestamp
+    load 31                                                 // reward_amount
     callsub __func__construct_reward_history
-    store 33                                                // reward_history
-    // tl:169: save_reward_history(reward_history)
-    load 33                                                 // reward_history
+    store 34                                                // reward_history
+    // tl:174: save_reward_history(reward_history)
+    load 34                                                 // reward_history
     callsub __func__save_reward_history
     
     // opt-in to TINY
-    // tl:172: tiny_transfer(0, Global.CurrentApplicationAddress, Global.CurrentApplicationAddress)
+    // tl:177: tiny_transfer(0, Global.CurrentApplicationAddress, Global.CurrentApplicationAddress)
     pushint 0
     global CurrentApplicationAddress
     global CurrentApplicationAddress
     callsub __func__tiny_transfer
-    // tl:173: log(ARC28Event("init(uint64,uint64)", itob(first_period_timestamp), itob(reward_amount)))
+    // tl:178: log(ARC28Event("init(uint64,uint64)", itob(first_period_timestamp), itob(reward_amount)))
     pushbytes 0xd0265394                                    // SHA512_256("init(uint64,uint64)")[:4]
-    load 32                                                 // first_period_timestamp
+    load 33                                                 // first_period_timestamp
     itob
-    load 30                                                 // reward_amount
+    load 31                                                 // reward_amount
     itob
     concat
     concat
     log
-    // tl:174: return
+    // tl:179: return
     retsub
 
-// tl:178: func set_reward_amount(reward_amount: int):
+// tl:183: func set_reward_amount(reward_amount: int):
 __func__set_reward_amount:
-    store 34                                                // reward_amount [int]
-    // tl:179: bytes[32] user_address = Txn.Sender [slot 35]
+    store 35                                                // reward_amount [int]
+    // tl:184: bytes[32] user_address = Txn.Sender [slot 36]
     txn Sender
-    store 35                                                // user_address
-    // tl:180: assert(user_address == app_global_get(REWARDS_MANAGER_KEY))
-    load 35                                                 // user_address
+    store 36                                                // user_address
+    // tl:185: assert(user_address == app_global_get(REWARDS_MANAGER_KEY))
+    load 36                                                 // user_address
     pushbytes REWARDS_MANAGER_KEY                           // "rewards_manager"
     app_global_get
     ==
     assert
     
     // Ensure that the app is initialized.
-    // tl:183: assert(app_global_get(REWARD_HISTORY_COUNT_KEY))
+    // tl:188: assert(app_global_get(REWARD_HISTORY_COUNT_KEY))
     pushbytes REWARD_HISTORY_COUNT_KEY                      // "reward_history_count"
     app_global_get
     assert
     
-    // tl:185: RewardHistory reward_history = construct_reward_history(Global.LatestTimestamp, reward_amount) [slot 36]
+    // tl:190: RewardHistory reward_history = construct_reward_history(Global.LatestTimestamp, reward_amount) [slot 37]
     global LatestTimestamp
-    load 34                                                 // reward_amount
+    load 35                                                 // reward_amount
     callsub __func__construct_reward_history
-    store 36                                                // reward_history
-    // tl:186: save_reward_history(reward_history)
-    load 36                                                 // reward_history
+    store 37                                                // reward_history
+    // tl:191: save_reward_history(reward_history)
+    load 37                                                 // reward_history
     callsub __func__save_reward_history
-    // tl:187: log(ARC28Event("set_reward_amount(uint64,uint64)", itob(Global.LatestTimestamp), itob(reward_amount)))
+    // tl:192: log(ARC28Event("set_reward_amount(uint64,uint64)", itob(Global.LatestTimestamp), itob(reward_amount)))
     pushbytes 0x8650117a                                    // SHA512_256("set_reward_amount(uint64,uint64)")[:4]
     global LatestTimestamp
     itob
-    load 34                                                 // reward_amount
+    load 35                                                 // reward_amount
     itob
     concat
     concat
     log
-    // tl:188: return
+    // tl:193: return
     retsub
 
-// tl:192: func set_manager(new_manager: bytes[32]):
+// tl:197: func set_manager(new_manager: bytes[32]):
 __func__set_manager:
-    store 37                                                // new_manager [bytes[32]]
-    // tl:193: bytes[32] user_address = Txn.Sender [slot 38]
+    store 38                                                // new_manager [bytes[32]]
+    // tl:198: bytes[32] user_address = Txn.Sender [slot 39]
     txn Sender
-    store 38                                                // user_address
-    // tl:194: assert(user_address == app_global_get(MANAGER_KEY))
-    load 38                                                 // user_address
+    store 39                                                // user_address
+    // tl:199: assert(user_address == app_global_get(MANAGER_KEY))
+    load 39                                                 // user_address
     pushbytes MANAGER_KEY                                   // "manager"
     app_global_get
     ==
     assert
     
-    // tl:196: app_global_put(MANAGER_KEY, new_manager)
+    // tl:201: app_global_put(MANAGER_KEY, new_manager)
     pushbytes MANAGER_KEY                                   // "manager"
-    load 37                                                 // new_manager
+    load 38                                                 // new_manager
     app_global_put
-    // tl:197: log(ARC28Event("set_manager(address)", new_manager))
+    // tl:202: log(ARC28Event("set_manager(address)", new_manager))
     pushbytes 0xba87e7f4                                    // SHA512_256("set_manager(address)")[:4]
-    load 37                                                 // new_manager
+    load 38                                                 // new_manager
     concat
     log
-    // tl:198: return
+    // tl:203: return
     retsub
 
-// tl:202: func set_rewards_manager(new_rewards_manager: bytes[32]):
+// tl:207: func set_rewards_manager(new_rewards_manager: bytes[32]):
 __func__set_rewards_manager:
-    store 39                                                // new_rewards_manager [bytes[32]]
-    // tl:203: bytes[32] user_address = Txn.Sender [slot 40]
+    store 40                                                // new_rewards_manager [bytes[32]]
+    // tl:208: bytes[32] user_address = Txn.Sender [slot 41]
     txn Sender
-    store 40                                                // user_address
-    // tl:204: assert(user_address == app_global_get(MANAGER_KEY))
-    load 40                                                 // user_address
+    store 41                                                // user_address
+    // tl:209: assert(user_address == app_global_get(MANAGER_KEY))
+    load 41                                                 // user_address
     pushbytes MANAGER_KEY                                   // "manager"
     app_global_get
     ==
     assert
     
-    // tl:206: app_global_put(REWARDS_MANAGER_KEY, new_rewards_manager)
+    // tl:211: app_global_put(REWARDS_MANAGER_KEY, new_rewards_manager)
     pushbytes REWARDS_MANAGER_KEY                           // "rewards_manager"
-    load 39                                                 // new_rewards_manager
+    load 40                                                 // new_rewards_manager
     app_global_put
-    // tl:207: log(ARC28Event("set_rewards_manager(address)", new_rewards_manager))
+    // tl:212: log(ARC28Event("set_rewards_manager(address)", new_rewards_manager))
     pushbytes 0x7dca08e7                                    // SHA512_256("set_rewards_manager(address)")[:4]
-    load 39                                                 // new_rewards_manager
+    load 40                                                 // new_rewards_manager
     concat
     log
-    // tl:208: return
+    // tl:213: return
     retsub
 
-// tl:212: func get_box(box_name: bytes) bytes, bytes:
+// tl:217: func get_box(box_name: bytes) bytes, bytes:
 __func__get_box:
-    store 41                                                // box_name [bytes]
-    // tl:213: bytes data [slot 42]
-    // tl:214: _, data = box_get(box_name)
-    load 41                                                 // box_name
+    store 42                                                // box_name [bytes]
+    // tl:218: bytes data [slot 43]
+    // tl:219: _, data = box_get(box_name)
+    load 42                                                 // box_name
     box_get
     pop                                                     // discarding value for _
-    store 42                                                // data
+    store 43                                                // data
     // Return length as 2 bytes instead of using 8 bytes for uint64
-    // tl:216: bytes length = extract(6, 2, itob(len(data))) [slot 43]
-    load 42                                                 // data
+    // tl:221: bytes length = extract(6, 2, itob(len(data))) [slot 44]
+    load 43                                                 // data
     len
     itob
     extract 6 2
-    store 43                                                // length
-    // tl:217: return length, data
-    load 42                                                 // data
-    load 43                                                 // length
+    store 44                                                // length
+    // tl:222: return length, data
+    load 43                                                 // data
+    load 44                                                 // length
     retsub
 
-// tl:220: func construct_reward_period(amount: int, cumulative_power_delta: bytes) RewardPeriod:
+// tl:225: func construct_reward_period(amount: int, cumulative_power_delta: bytes) RewardPeriod:
 __func__construct_reward_period:
-    store 44                                                // cumulative_power_delta [bytes]
-    store 45                                                // amount [int]
-    // tl:221: return Cast(Concat(itob(amount), (bzero(16) b| cumulative_power_delta)), RewardPeriod)
-    load 45                                                 // amount
+    store 45                                                // cumulative_power_delta [bytes]
+    store 46                                                // amount [int]
+    // tl:226: return Cast(Concat(itob(amount), (bzero(16) b| cumulative_power_delta)), RewardPeriod)
+    load 46                                                 // amount
     itob
     pushint 16
     bzero
-    load 44                                                 // cumulative_power_delta
+    load 45                                                 // cumulative_power_delta
     b|
     concat
     dup; len; pushint 24; ==; assert// Bytes Size Assertion: 24 bytes
     retsub
 
-// tl:224: func save_reward_period(data: RewardPeriod):
+// tl:229: func save_reward_period(data: RewardPeriod):
 __func__save_reward_period:
-    store 46                                                // data [RewardPeriod[24]]
-    // tl:225: int index = app_global_get(REWARD_PERIOD_COUNT_KEY) [slot 47]
+    store 47                                                // data [RewardPeriod[24]]
+    // tl:230: int index = app_global_get(REWARD_PERIOD_COUNT_KEY) [slot 48]
     pushbytes REWARD_PERIOD_COUNT_KEY                       // "reward_period_count"
     app_global_get
-    store 47                                                // index
-    // tl:226: int box_index = index / REWARD_PERIOD_BOX_ARRAY_LEN [slot 48]
-    load 47                                                 // index
+    store 48                                                // index
+    // tl:231: int box_index = index / REWARD_PERIOD_BOX_ARRAY_LEN [slot 49]
+    load 48                                                 // index
     pushint REWARD_PERIOD_BOX_ARRAY_LEN                     // 42
     /
-    store 48                                                // box_index
-    // tl:227: int array_index = index % REWARD_PERIOD_BOX_ARRAY_LEN [slot 49]
-    load 47                                                 // index
+    store 49                                                // box_index
+    // tl:232: int array_index = index % REWARD_PERIOD_BOX_ARRAY_LEN [slot 50]
+    load 48                                                 // index
     pushint REWARD_PERIOD_BOX_ARRAY_LEN                     // 42
     %
-    store 49                                                // array_index
-    // tl:228: bytes box_name = Concat(REWARD_PERIOD_BOX_PREFIX, itob(box_index)) [slot 50]
+    store 50                                                // array_index
+    // tl:233: bytes box_name = Concat(REWARD_PERIOD_BOX_PREFIX, itob(box_index)) [slot 51]
     pushbytes REWARD_PERIOD_BOX_PREFIX                      // "rp"
-    load 48                                                 // box_index
+    load 49                                                 // box_index
     itob
     concat
-    store 50                                                // box_name
-    // tl:229: _ = box_create(box_name, REWARD_PERIOD_BOX_SIZE)
-    load 50                                                 // box_name
+    store 51                                                // box_name
+    // tl:234: _ = box_create(box_name, REWARD_PERIOD_BOX_SIZE)
+    load 51                                                 // box_name
     pushint REWARD_PERIOD_BOX_SIZE                          // 1008
     box_create
     pop                                                     // discarding value for _
-    // tl:230: box_replace(box_name, (array_index * REWARD_PERIOD_SIZE), data)
-    load 50                                                 // box_name
-    load 49                                                 // array_index
+    // tl:235: box_replace(box_name, (array_index * REWARD_PERIOD_SIZE), data)
+    load 51                                                 // box_name
+    load 50                                                 // array_index
     pushint REWARD_PERIOD_SIZE                              // 24
     *
-    load 46                                                 // data
+    load 47                                                 // data
     box_replace
     
     // reward_period(index, total_reward_amount, total_cumulative_power_delta)
-    // tl:233: log(ARC28Event("reward_period(uint64,uint64,uint128)", itob(index), data))
+    // tl:238: log(ARC28Event("reward_period(uint64,uint64,uint128)", itob(index), data))
     pushbytes 0x87570c4c                                    // SHA512_256("reward_period(uint64,uint64,uint128)")[:4]
-    load 47                                                 // index
+    load 48                                                 // index
     itob
-    load 46                                                 // data
+    load 47                                                 // data
     concat
     concat
     log
-    // tl:234: app_global_put(REWARD_PERIOD_COUNT_KEY, index + 1)
+    // tl:239: app_global_put(REWARD_PERIOD_COUNT_KEY, index + 1)
     pushbytes REWARD_PERIOD_COUNT_KEY                       // "reward_period_count"
-    load 47                                                 // index
+    load 48                                                 // index
     pushint 1
     +
     app_global_put
-    // tl:235: return
+    // tl:240: return
     retsub
 
-// tl:238: func get_reward_period(index: int) RewardPeriod:
+// tl:243: func get_reward_period(index: int) RewardPeriod:
 __func__get_reward_period:
-    store 51                                                // index [int]
-    // tl:239: int box_index = index / REWARD_PERIOD_BOX_ARRAY_LEN [slot 52]
-    load 51                                                 // index
+    store 52                                                // index [int]
+    // tl:244: int box_index = index / REWARD_PERIOD_BOX_ARRAY_LEN [slot 53]
+    load 52                                                 // index
     pushint REWARD_PERIOD_BOX_ARRAY_LEN                     // 42
     /
-    store 52                                                // box_index
-    // tl:240: int array_index = index % REWARD_PERIOD_BOX_ARRAY_LEN [slot 53]
-    load 51                                                 // index
+    store 53                                                // box_index
+    // tl:245: int array_index = index % REWARD_PERIOD_BOX_ARRAY_LEN [slot 54]
+    load 52                                                 // index
     pushint REWARD_PERIOD_BOX_ARRAY_LEN                     // 42
     %
-    store 53                                                // array_index
-    // tl:241: bytes box_name = Concat(REWARD_PERIOD_BOX_PREFIX, itob(box_index)) [slot 54]
+    store 54                                                // array_index
+    // tl:246: bytes box_name = Concat(REWARD_PERIOD_BOX_PREFIX, itob(box_index)) [slot 55]
     pushbytes REWARD_PERIOD_BOX_PREFIX                      // "rp"
-    load 52                                                 // box_index
+    load 53                                                 // box_index
     itob
     concat
-    store 54                                                // box_name
-    // tl:242: return Cast(box_extract(box_name, (array_index * REWARD_PERIOD_SIZE), REWARD_PERIOD_SIZE), RewardPeriod)
-    load 54                                                 // box_name
-    load 53                                                 // array_index
+    store 55                                                // box_name
+    // tl:247: return Cast(box_extract(box_name, (array_index * REWARD_PERIOD_SIZE), REWARD_PERIOD_SIZE), RewardPeriod)
+    load 55                                                 // box_name
+    load 54                                                 // array_index
     pushint REWARD_PERIOD_SIZE                              // 24
     *
     pushint REWARD_PERIOD_SIZE                              // 24
@@ -688,95 +707,95 @@ __func__get_reward_period:
     dup; len; pushint 24; ==; assert// Bytes Size Assertion: 24 bytes
     retsub
 
-// tl:245: func construct_reward_history(timestamp: int, reward_amount: int) RewardHistory:
+// tl:250: func construct_reward_history(timestamp: int, reward_amount: int) RewardHistory:
 __func__construct_reward_history:
-    store 55                                                // reward_amount [int]
-    store 56                                                // timestamp [int]
-    // tl:246: return Cast(Concat(itob(timestamp), itob(reward_amount)), RewardHistory)
-    load 56                                                 // timestamp
+    store 56                                                // reward_amount [int]
+    store 57                                                // timestamp [int]
+    // tl:251: return Cast(Concat(itob(timestamp), itob(reward_amount)), RewardHistory)
+    load 57                                                 // timestamp
     itob
-    load 55                                                 // reward_amount
+    load 56                                                 // reward_amount
     itob
     concat
     dup; len; pushint 16; ==; assert// Bytes Size Assertion: 16 bytes
     retsub
 
-// tl:249: func save_reward_history(data: RewardHistory):
+// tl:254: func save_reward_history(data: RewardHistory):
 __func__save_reward_history:
-    store 57                                                // data [RewardHistory[16]]
-    // tl:250: int index = app_global_get(REWARD_HISTORY_COUNT_KEY) [slot 58]
+    store 58                                                // data [RewardHistory[16]]
+    // tl:255: int index = app_global_get(REWARD_HISTORY_COUNT_KEY) [slot 59]
     pushbytes REWARD_HISTORY_COUNT_KEY                      // "reward_history_count"
     app_global_get
-    store 58                                                // index
-    // tl:251: int box_index = index / REWARD_HISTORY_BOX_ARRAY_LEN [slot 59]
-    load 58                                                 // index
+    store 59                                                // index
+    // tl:256: int box_index = index / REWARD_HISTORY_BOX_ARRAY_LEN [slot 60]
+    load 59                                                 // index
     pushint REWARD_HISTORY_BOX_ARRAY_LEN                    // 16
     /
-    store 59                                                // box_index
-    // tl:252: int array_index = index % REWARD_HISTORY_BOX_ARRAY_LEN [slot 60]
-    load 58                                                 // index
+    store 60                                                // box_index
+    // tl:257: int array_index = index % REWARD_HISTORY_BOX_ARRAY_LEN [slot 61]
+    load 59                                                 // index
     pushint REWARD_HISTORY_BOX_ARRAY_LEN                    // 16
     %
-    store 60                                                // array_index
-    // tl:253: bytes box_name = Concat(REWARD_HISTORY_BOX_PREFIX, itob(box_index)) [slot 61]
+    store 61                                                // array_index
+    // tl:258: bytes box_name = Concat(REWARD_HISTORY_BOX_PREFIX, itob(box_index)) [slot 62]
     pushbytes REWARD_HISTORY_BOX_PREFIX                     // "rh"
-    load 59                                                 // box_index
+    load 60                                                 // box_index
     itob
     concat
-    store 61                                                // box_name
-    // tl:254: _ = box_create(box_name, REWARD_HISTORY_BOX_SIZE)
-    load 61                                                 // box_name
+    store 62                                                // box_name
+    // tl:259: _ = box_create(box_name, REWARD_HISTORY_BOX_SIZE)
+    load 62                                                 // box_name
     pushint REWARD_HISTORY_BOX_SIZE                         // 256
     box_create
     pop                                                     // discarding value for _
-    // tl:255: box_replace(box_name, (array_index * REWARD_HISTORY_SIZE), data)
-    load 61                                                 // box_name
-    load 60                                                 // array_index
+    // tl:260: box_replace(box_name, (array_index * REWARD_HISTORY_SIZE), data)
+    load 62                                                 // box_name
+    load 61                                                 // array_index
     pushint REWARD_HISTORY_SIZE                             // 16
     *
-    load 57                                                 // data
+    load 58                                                 // data
     box_replace
     
     // reward_history(index, timestamp, reward_amount)
-    // tl:258: log(ARC28Event("reward_history(uint64,uint64,uint64)", itob(index), data))
+    // tl:263: log(ARC28Event("reward_history(uint64,uint64,uint64)", itob(index), data))
     pushbytes 0xa1f897be                                    // SHA512_256("reward_history(uint64,uint64,uint64)")[:4]
-    load 58                                                 // index
+    load 59                                                 // index
     itob
-    load 57                                                 // data
+    load 58                                                 // data
     concat
     concat
     log
-    // tl:259: app_global_put(REWARD_HISTORY_COUNT_KEY, index + 1)
+    // tl:264: app_global_put(REWARD_HISTORY_COUNT_KEY, index + 1)
     pushbytes REWARD_HISTORY_COUNT_KEY                      // "reward_history_count"
-    load 58                                                 // index
+    load 59                                                 // index
     pushint 1
     +
     app_global_put
-    // tl:260: return
+    // tl:265: return
     retsub
 
-// tl:263: func get_reward_history(index: int) RewardHistory:
+// tl:268: func get_reward_history(index: int) RewardHistory:
 __func__get_reward_history:
-    store 62                                                // index [int]
-    // tl:264: int box_index = index / REWARD_HISTORY_BOX_ARRAY_LEN [slot 63]
-    load 62                                                 // index
+    store 63                                                // index [int]
+    // tl:269: int box_index = index / REWARD_HISTORY_BOX_ARRAY_LEN [slot 64]
+    load 63                                                 // index
     pushint REWARD_HISTORY_BOX_ARRAY_LEN                    // 16
     /
-    store 63                                                // box_index
-    // tl:265: int array_index = index % REWARD_HISTORY_BOX_ARRAY_LEN [slot 64]
-    load 62                                                 // index
+    store 64                                                // box_index
+    // tl:270: int array_index = index % REWARD_HISTORY_BOX_ARRAY_LEN [slot 65]
+    load 63                                                 // index
     pushint REWARD_HISTORY_BOX_ARRAY_LEN                    // 16
     %
-    store 64                                                // array_index
-    // tl:266: bytes box_name = Concat(REWARD_HISTORY_BOX_PREFIX, itob(box_index)) [slot 65]
+    store 65                                                // array_index
+    // tl:271: bytes box_name = Concat(REWARD_HISTORY_BOX_PREFIX, itob(box_index)) [slot 66]
     pushbytes REWARD_HISTORY_BOX_PREFIX                     // "rh"
-    load 63                                                 // box_index
+    load 64                                                 // box_index
     itob
     concat
-    store 65                                                // box_name
-    // tl:267: return Cast(box_extract(box_name, (array_index * REWARD_HISTORY_SIZE), REWARD_HISTORY_SIZE), RewardHistory)
-    load 65                                                 // box_name
-    load 64                                                 // array_index
+    store 66                                                // box_name
+    // tl:272: return Cast(box_extract(box_name, (array_index * REWARD_HISTORY_SIZE), REWARD_HISTORY_SIZE), RewardHistory)
+    load 66                                                 // box_name
+    load 65                                                 // array_index
     pushint REWARD_HISTORY_SIZE                             // 16
     *
     pushint REWARD_HISTORY_SIZE                             // 16
@@ -784,251 +803,251 @@ __func__get_reward_history:
     dup; len; pushint 16; ==; assert// Bytes Size Assertion: 16 bytes
     retsub
 
-// tl:270: func get_reward_amount(timestamp: int, reward_history_index: int) int:
+// tl:275: func get_reward_amount(timestamp: int, reward_history_index: int) int:
 __func__get_reward_amount:
-    store 66                                                // reward_history_index [int]
-    store 67                                                // timestamp [int]
-    // tl:271: assert(reward_history_index < app_global_get(REWARD_HISTORY_COUNT_KEY))
-    load 66                                                 // reward_history_index
+    store 67                                                // reward_history_index [int]
+    store 68                                                // timestamp [int]
+    // tl:276: assert(reward_history_index < app_global_get(REWARD_HISTORY_COUNT_KEY))
+    load 67                                                 // reward_history_index
     pushbytes REWARD_HISTORY_COUNT_KEY                      // "reward_history_count"
     app_global_get
     <
     assert
-    // tl:272: assert(timestamp <= Global.LatestTimestamp)
-    load 67                                                 // timestamp
+    // tl:277: assert(timestamp <= Global.LatestTimestamp)
+    load 68                                                 // timestamp
     global LatestTimestamp
     <=
     assert
     
-    // tl:274: RewardHistory reward_history = get_reward_history(reward_history_index) [slot 68]
-    load 66                                                 // reward_history_index
+    // tl:279: RewardHistory reward_history = get_reward_history(reward_history_index) [slot 69]
+    load 67                                                 // reward_history_index
     callsub __func__get_reward_history
-    store 68                                                // reward_history
-    // tl:275: assert(reward_history.timestamp <= timestamp)
-    load 68; pushint 0; pushint 8; extract; btoi// reward_history.timestamp
-    load 67                                                 // timestamp
+    store 69                                                // reward_history
+    // tl:280: assert(reward_history.timestamp <= timestamp)
+    load 69; extract 0 8; btoi// reward_history.timestamp
+    load 68                                                 // timestamp
     <=
     assert
     
-    // tl:277: if (reward_history_index + 1) < app_global_get(REWARD_HISTORY_COUNT_KEY):
-    load 66                                                 // reward_history_index
+    // tl:282: if (reward_history_index + 1) < app_global_get(REWARD_HISTORY_COUNT_KEY):
+    load 67                                                 // reward_history_index
     pushint 1
     +
     pushbytes REWARD_HISTORY_COUNT_KEY                      // "reward_history_count"
     app_global_get
     <
-    bz l3_end
+    bz l4_end
     // then:
-        // tl:278: RewardHistory next_reward_history = get_reward_history(reward_history_index + 1) [slot 69]
-        load 66                                             // reward_history_index
+        // tl:283: RewardHistory next_reward_history = get_reward_history(reward_history_index + 1) [slot 70]
+        load 67                                             // reward_history_index
         pushint 1
         +
         callsub __func__get_reward_history
-        store 69                                            // next_reward_history
-        // tl:279: assert(timestamp < next_reward_history.timestamp)
-        load 67                                             // timestamp
-        load 69; pushint 0; pushint 8; extract; btoi// next_reward_history.timestamp
+        store 70                                            // next_reward_history
+        // tl:284: assert(timestamp < next_reward_history.timestamp)
+        load 68                                             // timestamp
+        load 70; extract 0 8; btoi// next_reward_history.timestamp
         <
         assert
-    l3_end:
-    // tl:281: return reward_history.reward_amount
-    load 68; pushint 8; pushint 8; extract; btoi// reward_history.reward_amount
+    l4_end:
+    // tl:286: return reward_history.reward_amount
+    load 69; extract 8 8; btoi// reward_history.reward_amount
     retsub
 
-// tl:284: func check_and_save_claimed_reward(address: bytes[32], period_index: int):
+// tl:289: func check_and_save_claimed_reward(address: bytes[32], period_index: int):
 __func__check_and_save_claimed_reward:
-    store 70                                                // period_index [int]
-    store 71                                                // address [bytes[32]]
-    // tl:285: int box_index = period_index / (REWARD_CLAIM_SHEET_BOX_SIZE * 8) [slot 72]
-    load 70                                                 // period_index
+    store 71                                                // period_index [int]
+    store 72                                                // address [bytes[32]]
+    // tl:290: int box_index = period_index / (REWARD_CLAIM_SHEET_BOX_SIZE * 8) [slot 73]
+    load 71                                                 // period_index
     pushint REWARD_CLAIM_SHEET_BOX_SIZE                     // 1012
     pushint 8
     *
     /
-    store 72                                                // box_index
-    // tl:286: int array_index = period_index % (REWARD_CLAIM_SHEET_BOX_SIZE * 8) [slot 73]
-    load 70                                                 // period_index
+    store 73                                                // box_index
+    // tl:291: int array_index = period_index % (REWARD_CLAIM_SHEET_BOX_SIZE * 8) [slot 74]
+    load 71                                                 // period_index
     pushint REWARD_CLAIM_SHEET_BOX_SIZE                     // 1012
     pushint 8
     *
     %
-    store 73                                                // array_index
-    // tl:287: bytes box_name = Concat(REWARD_CLAIM_SHEET_BOX_PREFIX, address, itob(box_index)) [slot 74]
+    store 74                                                // array_index
+    // tl:292: bytes box_name = Concat(REWARD_CLAIM_SHEET_BOX_PREFIX, address, itob(box_index)) [slot 75]
     pushbytes REWARD_CLAIM_SHEET_BOX_PREFIX                 // "c"
-    load 71                                                 // address
-    load 72                                                 // box_index
+    load 72                                                 // address
+    load 73                                                 // box_index
     itob
     concat
     concat
-    store 74                                                // box_name
+    store 75                                                // box_name
     
-    // tl:289: bytes sheet [slot 75]
-    // tl:290: _ = box_create(box_name, REWARD_CLAIM_SHEET_BOX_SIZE)
-    load 74                                                 // box_name
+    // tl:294: bytes sheet [slot 76]
+    // tl:295: _ = box_create(box_name, REWARD_CLAIM_SHEET_BOX_SIZE)
+    load 75                                                 // box_name
     pushint REWARD_CLAIM_SHEET_BOX_SIZE                     // 1012
     box_create
     pop                                                     // discarding value for _
-    // tl:291: _, sheet = box_get(box_name)
-    load 74                                                 // box_name
+    // tl:296: _, sheet = box_get(box_name)
+    load 75                                                 // box_name
     box_get
     pop                                                     // discarding value for _
-    store 75                                                // sheet
-    // tl:292: assert(!getbit(sheet, array_index))
-    load 75                                                 // sheet
-    load 73                                                 // array_index
+    store 76                                                // sheet
+    // tl:297: assert(!getbit(sheet, array_index))
+    load 76                                                 // sheet
+    load 74                                                 // array_index
     getbit
     !
     assert
-    // tl:293: sheet = setbit(sheet, array_index, 1)
-    load 75                                                 // sheet
-    load 73                                                 // array_index
+    // tl:298: sheet = setbit(sheet, array_index, 1)
+    load 76                                                 // sheet
+    load 74                                                 // array_index
     pushint 1
     setbit
-    store 75                                                // sheet
-    // tl:294: box_put(box_name, sheet)
-    load 74                                                 // box_name
-    load 75                                                 // sheet
+    store 76                                                // sheet
+    // tl:299: box_put(box_name, sheet)
+    load 75                                                 // box_name
+    load 76                                                 // sheet
     box_put
-    // tl:295: return
+    // tl:300: return
     retsub
 
-// tl:298: func get_period_start_timestamp(period_index: int) int:
+// tl:303: func get_period_start_timestamp(period_index: int) int:
 __func__get_period_start_timestamp:
-    store 76                                                // period_index [int]
-    // tl:299: return app_global_get(FIRST_PERIOD_TIMESTAMP) + (period_index * WEEK)
+    store 77                                                // period_index [int]
+    // tl:304: return app_global_get(FIRST_PERIOD_TIMESTAMP) + (period_index * WEEK)
     pushbytes FIRST_PERIOD_TIMESTAMP                        // "first_period_timestamp"
     app_global_get
-    load 76                                                 // period_index
+    load 77                                                 // period_index
     pushint WEEK                                            // 604800
     *
     +
     retsub
 
 // Inner Txns
-// tl:303: func get_account_cumulative_power_delta(address: bytes[32], timestamp_1: int, timestamp_2: int, account_power_index_1: bytes, account_power_index_2: bytes) bytes:
+// tl:308: func get_account_cumulative_power_delta(address: bytes[32], timestamp_1: int, timestamp_2: int, account_power_index_1: bytes, account_power_index_2: bytes) bytes:
 __func__get_account_cumulative_power_delta:
-    store 77                                                // account_power_index_2 [bytes]
-    store 78                                                // account_power_index_1 [bytes]
-    store 79                                                // timestamp_2 [int]
-    store 80                                                // timestamp_1 [int]
-    store 81                                                // address [bytes[32]]
-    // tl:304: inner_txn:
+    store 78                                                // account_power_index_2 [bytes]
+    store 79                                                // account_power_index_1 [bytes]
+    store 80                                                // timestamp_2 [int]
+    store 81                                                // timestamp_1 [int]
+    store 82                                                // address [bytes[32]]
+    // tl:309: inner_txn:
     itxn_begin
-        // tl:305: TypeEnum: Appl
+        // tl:310: TypeEnum: Appl
         pushint 6                                           // Appl
         itxn_field TypeEnum
-        // tl:306: ApplicationID: app_global_get(VAULT_APP_ID_KEY)
+        // tl:311: ApplicationID: app_global_get(VAULT_APP_ID_KEY)
         pushbytes VAULT_APP_ID_KEY                          // "vault_app_id"
         app_global_get
         itxn_field ApplicationID
-        // tl:307: ApplicationArgs[0]: "get_account_cumulative_power_delta"
+        // tl:312: ApplicationArgs[0]: "get_account_cumulative_power_delta"
         pushbytes "get_account_cumulative_power_delta"
         itxn_field ApplicationArgs
-        // tl:308: ApplicationArgs[1]: address
-        load 81                                             // address
+        // tl:313: ApplicationArgs[1]: address
+        load 82                                             // address
         itxn_field ApplicationArgs
-        // tl:309: ApplicationArgs[2]: itob(timestamp_1)
-        load 80                                             // timestamp_1
+        // tl:314: ApplicationArgs[2]: itob(timestamp_1)
+        load 81                                             // timestamp_1
         itob
         itxn_field ApplicationArgs
-        // tl:310: ApplicationArgs[3]: itob(timestamp_2)
-        load 79                                             // timestamp_2
+        // tl:315: ApplicationArgs[3]: itob(timestamp_2)
+        load 80                                             // timestamp_2
         itob
         itxn_field ApplicationArgs
-        // tl:311: ApplicationArgs[4]: account_power_index_1
-        load 78                                             // account_power_index_1
+        // tl:316: ApplicationArgs[4]: account_power_index_1
+        load 79                                             // account_power_index_1
         itxn_field ApplicationArgs
-        // tl:312: ApplicationArgs[5]: account_power_index_2
-        load 77                                             // account_power_index_2
+        // tl:317: ApplicationArgs[5]: account_power_index_2
+        load 78                                             // account_power_index_2
         itxn_field ApplicationArgs
-        // tl:313: Fee: 0
+        // tl:318: Fee: 0
         pushint 0
         itxn_field Fee
     itxn_submit
     // end inner_txn
     
-    // tl:316: bytes cumulative_power_delta = extract(4, 16, Itxn.LastLog) [slot 82]
+    // tl:321: bytes cumulative_power_delta = extract(4, 16, Itxn.LastLog) [slot 83]
     itxn LastLog
     extract 4 16
-    store 82                                                // cumulative_power_delta
-    // tl:317: return cumulative_power_delta
-    load 82                                                 // cumulative_power_delta
+    store 83                                                // cumulative_power_delta
+    // tl:322: return cumulative_power_delta
+    load 83                                                 // cumulative_power_delta
     retsub
 
-// tl:320: func get_total_cumulative_power_delta(timestamp_1: int, timestamp_2: int, total_power_index_1: bytes, total_power_index_2: bytes) bytes:
+// tl:325: func get_total_cumulative_power_delta(timestamp_1: int, timestamp_2: int, total_power_index_1: bytes, total_power_index_2: bytes) bytes:
 __func__get_total_cumulative_power_delta:
-    store 83                                                // total_power_index_2 [bytes]
-    store 84                                                // total_power_index_1 [bytes]
-    store 85                                                // timestamp_2 [int]
-    store 86                                                // timestamp_1 [int]
-    // tl:321: inner_txn:
+    store 84                                                // total_power_index_2 [bytes]
+    store 85                                                // total_power_index_1 [bytes]
+    store 86                                                // timestamp_2 [int]
+    store 87                                                // timestamp_1 [int]
+    // tl:326: inner_txn:
     itxn_begin
-        // tl:322: TypeEnum: Appl
+        // tl:327: TypeEnum: Appl
         pushint 6                                           // Appl
         itxn_field TypeEnum
-        // tl:323: ApplicationID: app_global_get(VAULT_APP_ID_KEY)
+        // tl:328: ApplicationID: app_global_get(VAULT_APP_ID_KEY)
         pushbytes VAULT_APP_ID_KEY                          // "vault_app_id"
         app_global_get
         itxn_field ApplicationID
-        // tl:324: ApplicationArgs[0]: "get_total_cumulative_power_delta"
+        // tl:329: ApplicationArgs[0]: "get_total_cumulative_power_delta"
         pushbytes "get_total_cumulative_power_delta"
         itxn_field ApplicationArgs
-        // tl:325: ApplicationArgs[1]: itob(timestamp_1)
-        load 86                                             // timestamp_1
+        // tl:330: ApplicationArgs[1]: itob(timestamp_1)
+        load 87                                             // timestamp_1
         itob
         itxn_field ApplicationArgs
-        // tl:326: ApplicationArgs[2]: itob(timestamp_2)
-        load 85                                             // timestamp_2
+        // tl:331: ApplicationArgs[2]: itob(timestamp_2)
+        load 86                                             // timestamp_2
         itob
         itxn_field ApplicationArgs
-        // tl:327: ApplicationArgs[3]: total_power_index_1
-        load 84                                             // total_power_index_1
+        // tl:332: ApplicationArgs[3]: total_power_index_1
+        load 85                                             // total_power_index_1
         itxn_field ApplicationArgs
-        // tl:328: ApplicationArgs[4]: total_power_index_2
-        load 83                                             // total_power_index_2
+        // tl:333: ApplicationArgs[4]: total_power_index_2
+        load 84                                             // total_power_index_2
         itxn_field ApplicationArgs
-        // tl:329: Fee: 0
+        // tl:334: Fee: 0
         pushint 0
         itxn_field Fee
     itxn_submit
     // end inner_txn
     
-    // tl:332: bytes cumulative_power_delta = extract(4, 16, Itxn.LastLog) [slot 87]
+    // tl:337: bytes cumulative_power_delta = extract(4, 16, Itxn.LastLog) [slot 88]
     itxn LastLog
     extract 4 16
-    store 87                                                // cumulative_power_delta
-    // tl:333: return cumulative_power_delta
-    load 87                                                 // cumulative_power_delta
+    store 88                                                // cumulative_power_delta
+    // tl:338: return cumulative_power_delta
+    load 88                                                 // cumulative_power_delta
     retsub
 
-// tl:336: func tiny_transfer(amount: int, sender: bytes, receiver: bytes):
+// tl:341: func tiny_transfer(amount: int, sender: bytes, receiver: bytes):
 __func__tiny_transfer:
-    store 88                                                // receiver [bytes]
-    store 89                                                // sender [bytes]
-    store 90                                                // amount [int]
-    // tl:337: inner_txn:
+    store 89                                                // receiver [bytes]
+    store 90                                                // sender [bytes]
+    store 91                                                // amount [int]
+    // tl:342: inner_txn:
     itxn_begin
-        // tl:338: TypeEnum: Axfer
+        // tl:343: TypeEnum: Axfer
         pushint 4                                           // Axfer
         itxn_field TypeEnum
-        // tl:339: Sender: sender
-        load 89                                             // sender
+        // tl:344: Sender: sender
+        load 90                                             // sender
         itxn_field Sender
-        // tl:340: AssetReceiver: receiver
-        load 88                                             // receiver
+        // tl:345: AssetReceiver: receiver
+        load 89                                             // receiver
         itxn_field AssetReceiver
-        // tl:341: AssetAmount: amount
-        load 90                                             // amount
+        // tl:346: AssetAmount: amount
+        load 91                                             // amount
         itxn_field AssetAmount
-        // tl:342: XferAsset: app_global_get(TINY_ASSET_ID_KEY)
+        // tl:347: XferAsset: app_global_get(TINY_ASSET_ID_KEY)
         pushbytes TINY_ASSET_ID_KEY                         // "tiny_asset_id"
         app_global_get
         itxn_field XferAsset
-        // tl:343: Fee: 0
+        // tl:348: Fee: 0
         pushint 0
         itxn_field Fee
     itxn_submit
     // end inner_txn
-    // tl:345: return
+    // tl:350: return
     retsub
 
